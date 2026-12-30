@@ -1,0 +1,13 @@
+# Qodora AI - never commit model weights or runtime data
+*.gguf
+*.part
+models/*
+!models/README.txt
+data/
+engines/
+dist/
+installer/Output/
+QodoraAI.exe
+QodoraAI-Setup-*.exe
+*.zip
+*.log

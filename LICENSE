@@ -1,0 +1,36 @@
+Qodora AI — Offline Model Studio
+Version 1.0.0
+
+Designed and Developed by Shiboshree Roy
+Qodora Software Solution Service, Bangladesh
+
+ABOUT
+Qodora AI runs all of Shiboshree Roy's AI models offline on your own
+Windows PC (Mariana_Snailfish, Raksha-AGI, Bongo-AGI v1/v2, Dark_GPT,
+NetSathi, Spark, ByteMini, Qodora Power AI, SaftBreaker, MyGPT,
+Nova-AGI, Mariana RustMini, plus any GGUF model you add and any model
+already installed in Ollama). No internet, no cloud, no account.
+The app only talks to 127.0.0.1 on this PC.
+
+IMPORTANT
+- Model weights (.gguf files) are NOT included in this installer.
+  They are private files. Copy them into the "models" folder inside
+  the install folder after setup, then press Rescan in the app.
+- Only GGUF chat models run directly. Safetensors/adapter folders must
+  first be merged and converted to GGUF.
+- Bongo-AGI base-model licence: Qwen Research (non-commercial).
+  Do not sell that model.
+- Defensive models (Mariana_Snailfish, Raksha-AGI, SaftBreaker) refuse
+  malware, phishing and jailbreak help by design.
+
+LICENCE
+Qodora AI software and logo: (c) 2026 Shiboshree Roy /
+Qodora Software Solution Service. All rights reserved unless a
+separate written licence is given.
+
+Bundled inference engine: llama.cpp (MIT licence, ggml-org).
+Ollama is a separate optional application by its own authors.
+Each model keeps its own base-model licence.
+
+This software is provided "as is", without warranty of any kind.
+CPU inference speed depends on your PC and the model size.

@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qodora AI — Offline Model Studio</title>
+<link rel="icon" href="/logo.png">
+<style>
+:root{--bg:#0d0f17;--panel:#151927;--panel2:#1b2033;--line:#2a3050;--text:#f2f3fa;--muted:#9aa3c0;
+--pink:#ff2ea6;--orange:#ff8a3d;--yellow:#ffc61a;--green:#2ee6a8;--red:#ff5d73;--amber:#ffb84d}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--orange)}button{font:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:linear-gradient(90deg,#171b2e,#1d1430);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header img{width:52px;height:52px;object-fit:contain}
+.brand h1{margin:0;font-size:24px;letter-spacing:.3px;background:linear-gradient(90deg,var(--pink),var(--orange),var(--yellow));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted)}
+.pill b{color:var(--text)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px}
+.dot.on{background:var(--green)}
+.layout{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 78px)}
+aside{border-right:1px solid var(--line);background:var(--panel);padding:14px;overflow:auto;max-height:calc(100vh - 78px);position:sticky;top:78px}
+main{display:flex;flex-direction:column;min-width:0}
+.search{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 12px;border-radius:10px}
+.btn:hover{border-color:var(--orange)}.btn.primary{background:linear-gradient(90deg,var(--pink),var(--orange));border:none;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.model{width:100%;text-align:left;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:14px;padding:12px;margin:10px 0}
+.model.active{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink) inset}
+.model h3{margin:0 0 4px;font-size:16px}.model p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;margin:8px 6px 0 0;background:#262c47;color:var(--muted)}
+.chip.ready{background:rgba(46,230,168,.15);color:var(--green)}.chip.wait{background:rgba(255,184,77,.15);color:var(--amber)}
+.chip.src{background:rgba(255,138,61,.15);color:var(--orange)}
+.detail{padding:16px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.detail h2{margin:0 0 6px;font-size:22px}.detail p{margin:4px 0;color:var(--muted);line-height:1.55;font-size:14px}
+.detail code{background:#0a0c14;padding:2px 6px;border-radius:6px;color:var(--yellow);word-break:break-all}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.controls label{font-size:12px;color:var(--muted);display:block}.controls select,.controls input[type=text]{width:100%;margin-top:5px;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.controls input[type=range]{width:100%}
+#chat{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:860px;padding:13px 16px;border-radius:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,#3b1740,#4a1f2e);border:1px solid #6d2a55}
+.msg.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+.msg .who{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--orange);margin-bottom:6px}
+.msg pre{background:#0a0c14;padding:12px;border-radius:10px;overflow:auto;white-space:pre}
+.empty{margin:auto;text-align:center;color:var(--muted);max-width:560px;line-height:1.7}
+.empty img{width:110px;height:110px;object-fit:contain}
+.composer{display:flex;gap:10px;padding:14px 18px;border-top:1px solid var(--line);background:var(--panel);position:sticky;bottom:0}
+.composer textarea{flex:1;resize:vertical;min-height:52px;max-height:180px;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+#toast{position:fixed;right:18px;bottom:96px;max-width:480px;background:#22162e;border:1px solid var(--pink);color:var(--text);
+padding:13px 16px;border-radius:12px;display:none;z-index:20;line-height:1.5;font-size:14px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.upload{border:2px dashed var(--line);border-radius:14px;padding:16px 12px;text-align:center;margin:12px 0;background:var(--panel2)}
+.upload.drag{border-color:var(--pink);background:#2a1730}
+.upload b{font-size:15px}.upload p{margin:6px 0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.progress{height:10px;border-radius:999px;background:#0a0c14;overflow:hidden;display:none;margin-top:10px}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--orange),var(--yellow));transition:width .2s}
+.small{font-size:12px;color:var(--muted);line-height:1.6}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none;border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <img src="/logo.png" alt="Qodora AI logo">
+  <div class="brand">
+    <h1>Qodora AI</h1>
+    <p>Offline Model Studio — run all your models on this PC, no internet · Designed and developed by Shiboshree Roy</p>
+  </div>
+  <div class="pills">
+    <span class="pill"><span class="dot on"></span><b>Offline</b> 127.0.0.1 only</span>
+    <span class="pill" id="pillEngine">Engine: checking…</span>
+    <span class="pill" id="pillOllama">Ollama: checking…</span>
+    <span class="pill" id="pillGGUF">GGUF: …</span>
+    <button class="btn primary" id="btnAbout" style="padding:7px 16px;border-radius:999px">ⓘ About</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <input class="search" id="search" placeholder="Search your models… (Mariana, Bongo, Dark_GPT)">
+    <div class="row">
+      <button class="btn" id="rescan">↻ Rescan models</button>
+      <button class="btn" id="newChat">＋ New chat</button>
+    </div>
+    <div class="upload" id="uploadBox">
+      <b>⬆ Upload GGUF model</b>
+      <p>Drag &amp; drop your <code>.gguf</code> file here,<br>or click the button. Big files are OK —<br>progress shows below. Saved into <code>models\</code>,<br>model becomes READY automatically.</p>
+      <button class="btn primary" id="btnUpload" style="width:100%">Upload GGUF File</button>
+      <input type="file" id="fileInput" accept=".gguf" multiple hidden>
+      <div class="progress" id="uploadProgress"><div id="uploadBar"></div></div>
+      <p id="uploadStatus" style="margin-bottom:0"></p>
+    </div>
+    <div id="models"><p class="small">Loading your models…</p></div>
+    <hr style="border-color:var(--line)">
+    <p class="small"><b style="color:var(--text)">Add a model folder</b><br>
+    Paste a folder path that contains .gguf files, e.g. <code>D:\Models</code></p>
+    <div class="row">
+      <input class="search" id="folderPath" placeholder="D:\Models" style="margin:0">
+      <button class="btn" id="addFolder" style="flex:0 0 auto">Add</button>
+    </div>
+    <p class="small" id="folders"></p>
+    <p class="small"><b style="color:var(--text)">Local API for your apps</b><br>
+    OpenAI-compatible, offline:<br><code id="apiUrl"></code><br>
+    Model id = the model id shown on its card (e.g. <code>raksha-agi-v1</code>).</p>
+  </aside>
+
+  <main>
+    <section class="detail" id="detail"><p>Select a model on the left.</p></section>
+    <section id="chat">
+      <div class="empty">
+        <img src="/logo.png" alt="">
+        <h2 style="color:var(--text)">Qodora AI is ready, Devil</h2>
+        <p>Pick a <b style="color:var(--green)">Ready</b> model and chat — fully offline.<br>
+        A model becomes Ready when you <b>upload its .gguf file</b> here (left panel),<br>copy it into the <code>models</code> folder, or it is already installed in Ollama.<br>
+        Waiting models show the exact file to copy in.</p>
+      </div>
+    </section>
+    <div class="composer">
+      <textarea id="input" placeholder="Message your model…  (Enter = send, Shift+Enter = new line)"></textarea>
+      <button class="btn primary" id="send" style="align-self:stretch;padding:0 26px">Send</button>
+    </div>
+  </main>
+</div>
+
+<div id="aboutOverlay" style="display:none;position:fixed;inset:0;background:rgba(5,6,12,.82);z-index:50;overflow:auto;padding:26px 14px">
+ <div style="max-width:880px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px">
+  <div style="text-align:center">
+    <img src="/logo.png" alt="Qodora AI logo" style="width:130px;height:130px;object-fit:contain">
+    <h2 style="margin:8px 0 2px;font-size:34px;background:linear-gradient(90deg,var(--pink),var(--orange),var(--yellow));-webkit-background-clip:text;background-clip:text;color:transparent">Qodora AI</h2>
+    <p style="margin:2px 0;color:var(--muted)">Offline Model Studio</p>
+    <p><span class="chip ready">Version 1.0.0</span><span class="chip src">100% Offline</span><span class="chip">Windows EXE</span></p>
+    <p style="font-size:17px;margin:14px 0 2px"><b>Designed and Developed by Shiboshree Roy</b></p>
+    <p style="color:var(--muted);margin:2px 0">Qodora Software Solution Service · Bangladesh</p>
+  </div>
+
+  <h3>What is Qodora AI?</h3>
+  <p class="small" style="font-size:14px">Qodora AI is one offline software to run <b style="color:var(--text)">all of Shiboshree Roy's AI models</b>
+  on your own Windows PC — Mariana_Snailfish, Raksha-AGI, Bongo-AGI v1/v2, Dark_GPT, NetSathi, Spark, ByteMini,
+  Qodora Power AI, SaftBreaker, MyGPT, Nova-AGI and Mariana RustMini — plus any other GGUF model you add.
+  No internet, no cloud, no account. Your chats and model files never leave this PC (the app only talks to 127.0.0.1).</p>
+
+  <h3>What it can do</h3>
+  <ul class="small" style="font-size:14px;line-height:1.9">
+    <li><b style="color:var(--text)">Run every model offline</b> — chat with streaming answers, in English, Bangla and Banglish.</li>
+    <li><b style="color:var(--text)">Two engines:</b> bundled llama.cpp (runs a .gguf file directly, nothing else to install)
+        and Ollama (uses models already installed in Ollama). Auto mode picks the best one.</li>
+    <li><b style="color:var(--text)">Model manager</b> — auto-scans the <code>models</code> folder, shows Ready / Waiting, file size and the exact file each waiting model needs.</li>
+    <li><b style="color:var(--text)">Upload GGUF inside the software</b> — Upload button or drag-and-drop, with progress bar and GGUF header check; saved into <code>models\</code> and READY automatically. You can also copy files into <code>models\</code> manually or add another folder (e.g. <code>D:\Models</code>).</li>
+    <li><b style="color:var(--text)">Register to Ollama</b> — one click creates the Ollama model with the correct identity system prompt (Modelfile saved in <code>data\modelfiles</code>).</li>
+    <li><b style="color:var(--text)">Identity Test</b> — asks “Who are you?” and checks the model answers with its own name + “designed and developed by Shiboshree Roy”, with speed in tokens/second.</li>
+    <li><b style="color:var(--text)">Controls</b> — temperature, context size, Start/Stop engine to free RAM.</li>
+    <li><b style="color:var(--text)">Local API</b> — OpenAI-compatible <code>/v1/chat/completions</code> + <code>/v1/models</code> on this PC, so your Laravel / school / ERP software can use your models offline.</li>
+    <li><b style="color:var(--text)">Chat history</b> — saved only on this PC in <code>data\history.json</code>.</li>
+  </ul>
+
+  <h3>How to use it (step by step)</h3>
+  <ol class="small" style="font-size:14px;line-height:1.9">
+    <li>Unzip the Qodora AI folder anywhere (e.g. <code>D:\QodoraAI</code>). Keep <code>QodoraAI.exe</code>, <code>models\</code> and <code>engines\</code> together.</li>
+    <li>Upload your model <b>.gguf</b> file inside Qodora AI (Upload GGUF button or drag-and-drop), or copy it into the <code>models</code> folder
+        (e.g. <code>raksha-agi-v1.0-q4_k_m.gguf</code>, <code>bongo-agi-v1*.gguf</code>, <code>dark-gpt-q4_k_m.gguf</code>).
+        Model weights are <b>not</b> inside this zip — they are your private files, several GB each.</li>
+    <li>Double-click <b>QodoraAI.exe</b>. Keep the black window open; your browser opens the studio automatically.</li>
+    <li>Green <b>READY</b> = model is on this PC. Click it, then chat. First answer loads the model into RAM, so it is slower; after that it streams.</li>
+    <li>Optional: press <b>Identity Test</b> to verify the model, or <b>Register to Ollama</b> if you also use Ollama.</li>
+    <li>To stop: close the black Qodora AI window (Ctrl+C). Press <b>Stop Engine</b> first if you want RAM freed immediately.</li>
+  </ol>
+
+  <h3>Your PC / requirements</h3>
+  <p class="small" style="font-size:14px">Built for your PC: Intel Core i5, 16 GB RAM, no dedicated GPU — CPU inference.
+  1.5B–3B Q4 models run comfortably; 4B–8B Q4 models work but slower. Keep at least the model size + 2 GB free RAM.
+  Windows 10/11 64-bit. No Python, no Node, no internet needed after unzip.</p>
+
+  <h3>Honest limits</h3>
+  <ul class="small" style="font-size:14px;line-height:1.9">
+    <li>Only <b>GGUF</b> chat models run directly. Hugging Face safetensors/adapter folders must first be merged + converted to GGUF (your Colab/Kaggle export step).</li>
+    <li>A model still training (e.g. Mariana_Snailfish v12) becomes Ready only after its GGUF is copied in.</li>
+    <li>CPU speed is real but not cloud speed — expect a few tokens/second on larger models.</li>
+    <li>Bongo-AGI base licence is Qwen Research (non-commercial) — do not sell that model.</li>
+    <li>Defensive models (Mariana_Snailfish, Raksha-AGI, SaftBreaker) refuse malware/phishing/jailbreak help by design.</li>
+  </ul>
+
+  <h3>Troubleshooting</h3>
+  <ul class="small" style="font-size:14px;line-height:1.9">
+    <li><b style="color:var(--text)">Model shows WAITING:</b> its .gguf is not in a scanned folder — check the expected filename on its card, copy the file, press Rescan.</li>
+    <li><b style="color:var(--text)">Engine failed to start:</b> usually not enough free RAM for that GGUF, or <code>engines\</code> folder was moved away from the exe. Details: <code>data\llama-server.log</code>.</li>
+    <li><b style="color:var(--text)">Ollama not running:</b> that is fine — the bundled engine runs GGUF directly. Ollama is optional.</li>
+    <li><b style="color:var(--text)">Port busy:</b> another Qodora AI copy is open, or run <code>QodoraAI.exe -port 8766</code>.</li>
+    <li><b style="color:var(--text)">Browser did not open:</b> open <code>http://127.0.0.1:8765</code> manually.</li>
+  </ul>
+
+  <h3>Credits &amp; licence</h3>
+  <p class="small" style="font-size:14px">Qodora AI software, logo and all catalogued models: <b style="color:var(--text)">Shiboshree Roy / Qodora Software Solution Service</b>.
+  Bundled inference engine: llama.cpp (MIT licence, ggml-org). Ollama is a separate optional app by its own authors.
+  Each model keeps its own base-model licence, shown on its card.</p>
+
+  <div style="text-align:center;margin-top:22px">
+    <button class="btn primary" id="btnAboutClose" style="padding:12px 34px">Close</button>
+  </div>
+ </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let models=[],selected=null,history=[],busy=false;
+$('apiUrl').textContent=location.origin+'/v1/chat/completions';
+
+function toast(msg,ms=6500){const t=$('toast');t.textContent=msg;t.style.display='block';
+  clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms);}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function md(s){let h=esc(s);
+  h=h.replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>'<pre>'+c+'</pre>');
+  h=h.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  h=h.replace(/`([^`]+)`/g,'<code>$1</code>');
+  return h;}
+
+async function loadStatus(){
+  try{const s=await(await fetch('/api/status')).json();
+    $('pillEngine').innerHTML='<span class="dot '+(s.engine.ready?'on':'')+'"></span>Engine: <b>'+(s.engine.ready?(s.engine.managed_running?'running':'bundled ✓'):'missing')+'</b>';
+    $('pillOllama').innerHTML='<span class="dot '+(s.ollama.online?'on':'')+'"></span>Ollama: <b>'+(s.ollama.online?s.ollama.models+' model(s)':'not running')+'</b>';
+    $('pillGGUF').innerHTML='GGUF found: <b>'+s.gguf_found+'</b>';
+    $('folders').innerHTML='<b style="color:var(--text)">Scanning:</b><br>'+s.scan_folders.map(esc).join('<br>');
+  }catch(e){toast('Could not read status: '+e.message)}
+}
+async function loadModels(keep=true){
+  const data=await(await fetch('/api/models')).json();
+  models=data.models||[];
+  const q=$('search').value.trim().toLowerCase();
+  const list=models.filter(m=>!q||(m.name+' '+m.role+' '+m.id).toLowerCase().includes(q));
+  $('models').innerHTML=list.map(m=>`
+    <button class="model ${selected&&selected.id===m.id?'active':''}" data-id="${esc(m.id)}">
+      <h3>${esc(m.name)}</h3><p>${esc(m.role)}</p>
+      <span class="chip ${m.ready?'ready':'wait'}">${m.ready?'● READY':'○ WAITING FOR FILE'}</span>
+      <span class="chip src">${esc(m.source.toUpperCase())}</span>
+      ${m.gguf?`<span class="chip">${esc(m.gguf.size_human)}</span>`:''}
+      ${m.ollama_name?`<span class="chip">ollama: ${esc(m.ollama_name)}</span>`:''}
+    </button>`).join('')||'<p class="small">No model matches your search.</p>';
+  document.querySelectorAll('.model').forEach(el=>el.onclick=()=>{
+    selected=models.find(m=>m.id===el.dataset.id);renderDetail();
+function uploadOne(file,replace){
+  return new Promise(resolve=>{
+    const fd=new FormData();fd.append('file',file);
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST','/api/upload-gguf'+(replace?'?replace=1':''));
+    const bar=$('uploadBar'),prog=$('uploadProgress'),st=$('uploadStatus');
+    prog.style.display='block';bar.style.width='0%';
+    st.textContent='Uploading '+file.name+' ('+(file.size/1048576).toFixed(1)+' MB)… keep this page open.';
+    xhr.upload.onprogress=e=>{if(e.lengthComputable){
+      const pct=Math.round(e.loaded/e.total*100);bar.style.width=pct+'%';
+      st.textContent='Uploading '+file.name+' — '+pct+'% ('+(e.loaded/1048576).toFixed(1)+' / '+(e.total/1048576).toFixed(1)+' MB)';}};
+    xhr.onload=()=>{let r={};try{r=JSON.parse(xhr.responseText)}catch(e){}
+      resolve({status:xhr.status,body:r,file});};
+    xhr.onerror=()=>resolve({status:0,body:{error:'Upload connection failed. Is Qodora AI still running?'},file});
+    xhr.send(fd);
+  });
+}
+async function uploadFiles(files){
+  const list=[...files].filter(f=>f.name.toLowerCase().endsWith('.gguf'));
+  if(!list.length){toast('Only .gguf model files can be uploaded.');return;}
+  for(const file of list){
+    let r=await uploadOne(file,false);
+    if(r.status===409&&confirm(file.name+' already exists in the models folder.\n\nReplace it with the uploaded file?')){
+      r=await uploadOne(file,true);
+    }
+    if(r.status===200){
+      $('uploadBar').style.width='100%';
+      $('uploadStatus').textContent='✓ '+r.body.message+(r.body.matched_model?' Matched: '+r.body.matched_model:'');
+      toast('✓ '+r.body.message);
+      await loadModels();
+      const id=r.body.file&&r.body.file.catalog_id;
+      if(id){const m=models.find(x=>x.id===id);if(m){selected=m;renderDetail();loadModels();}}
+    }else{
+      $('uploadStatus').textContent='✗ '+(r.body.error||'Upload failed');
+      toast('✗ '+(r.body.error||'Upload failed'));
+    }
+  }
+  setTimeout(()=>{$('uploadProgress').style.display='none';},2500);
+}
+$('btnUpload').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{uploadFiles(e.target.files);e.target.value='';};
+const ub=$('uploadBox');
+['dragenter','dragover'].forEach(ev=>ub.addEventListener(ev,e=>{e.preventDefault();ub.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>ub.addEventListener(ev,e=>{e.preventDefault();ub.classList.remove('drag');}));
+ub.addEventListener('drop',e=>uploadFiles(e.dataTransfer.files));
+$('btnAbout').onclick=()=>$('aboutOverlay').style.display='block';
+$('btnAboutClose').onclick=()=>$('aboutOverlay').style.display='none';
+$('aboutOverlay').addEventListener('click',e=>{if(e.target.id==='aboutOverlay')e.target.style.display='none';});
+loadModels();});
+  if(keep&&selected){const fresh=models.find(m=>m.id===selected.id);if(fresh){selected=fresh;renderDetail();}}
+  if(!selected&&models.length){selected=models.find(m=>m.ready)||models[0];renderDetail();loadModels();}
+  loadStatus();
+}
+function renderDetail(){
+  if(!selected)return;const m=selected;
+  $('detail').innerHTML=`
+    <h2>${esc(m.name)} ${m.ready?'<span class="chip ready">READY OFFLINE</span>':'<span class="chip wait">WAITING FOR FILE</span>'}</h2>
+    <p>${esc(m.role)}</p>
+    <p><b style="color:var(--text)">Identity:</b> ${esc(m.identity)}</p>
+    <p>${esc(m.status_note)}</p>
+    ${m.license?`<p style="color:var(--amber)">⚠ ${esc(m.license)}</p>`:''}
+    ${m.gguf?`<p><b style="color:var(--text)">GGUF:</b> <code>${esc(m.gguf.path)}</code> (${esc(m.gguf.size_human)})</p>`
+            :`<p><b style="color:var(--text)">Expected file:</b> <code>models\\${esc(m.expected_file)}</code></p>`}
+    ${m.ollama_name?`<p><b style="color:var(--text)">Ollama:</b> <code>${esc(m.ollama_name)}</code></p>`:''}
+    <div class="controls">
+      <div><label>Engine</label><select id="engine">
+        <option value="auto">Auto (best available)</option>
+        <option value="llama">Bundled llama.cpp (GGUF direct)</option>
+        <option value="ollama">Ollama</option></select></div>
+      <div><label>Temperature <span id="tempVal">${m.recommended_temp}</span></label>
+        <input type="range" id="temp" min="0" max="1.5" step="0.05" value="${m.recommended_temp}"></div>
+      <div><label>Context (tokens)</label><select id="ctx">
+        ${[1024,2048,4096,8192,16384].map(c=>`<option ${c===m.recommended_ctx?'selected':''}>${c}</option>`).join('')}
+      </select></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="btnStart" ${m.gguf?'':'disabled'}>▶ Start Engine (GGUF)</button>
+      <button class="btn" id="btnStop">■ Stop Engine</button>
+      <button class="btn" id="btnRegister" ${m.gguf?'':'disabled'}>Register to Ollama</button>
+      <button class="btn primary" id="btnIdentity" ${m.ready?'':'disabled'}>✓ Identity Test</button>
+    </div>
+    <p class="small" id="actionResult"></p>`;
+  $('temp').oninput=e=>$('tempVal').textContent=e.target.value;
+  $('btnStart').onclick=async()=>{action('Starting engine and loading the model into RAM… big models take a while on CPU.');
+    const r=await post('/api/engine/start',{gguf_path:m.gguf.path,ctx:+$('ctx').value});
+    action(r.error?'✗ '+r.error:'✓ Engine running offline. Now chat below.');loadStatus();};
+  $('btnStop').onclick=async()=>{await post('/api/engine/stop',{});action('Engine stopped. RAM freed.');loadStatus();};
+  $('btnRegister').onclick=async()=>{action('Registering in Ollama…');
+    const r=await post('/api/ollama/register',{catalog_id:m.id,gguf_path:m.gguf.path});
+    action(r.error?('✗ '+r.error+(r.manual_cmd?' Manual: '+r.manual_cmd:''))
+                  :('✓ Registered as Ollama model: '+r.ollama_name));loadModels();};
+  $('btnIdentity').onclick=async()=>{action('Asking: “Who are you?” …');
+    const r=await post('/api/test-identity',chatPayload([]));
+    if(r.error){action('✗ '+r.error);return;}
+    action((r.identity_pass?'✓ IDENTITY PASS':'⚠ IDENTITY CHECK')+' — “'+r.answer+'”'+
+      (r.stats&&r.stats.tokens_per_sec?' · '+r.stats.tokens_per_sec.toFixed(1)+' tok/s via '+r.stats.engine:''));};
+}
+function action(msg){const el=$('actionResult');if(el)el.textContent=msg;toast(msg);}
+async function post(url,body){try{return await(await fetch(url,{method:'POST',
+  headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();}
+  catch(e){return{error:e.message}}}
+function chatPayload(messages){return{catalog_id:selected?selected.id:'',
+  engine:$('engine')?$('engine').value:'auto',
+  ollama_name:selected?selected.ollama_name||'':'',
+  gguf_path:selected&&selected.gguf?selected.gguf.path:'',
+  temperature:$('temp')?+$('temp').value:0.7,
+  ctx:$('ctx')?+$('ctx').value:4096,messages};}
+function addMsg(who,text){
+  const empty=document.querySelector('.empty');if(empty)empty.remove();
+  const d=document.createElement('div');d.className='msg '+(who==='You'?'user':'ai');
+  d.innerHTML='<div class="who">'+esc(who)+'</div><div class="body">'+md(text)+'</div>';
+  $('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;return d.querySelector('.body');
+}
+async function send(){
+  if(busy)return;
+  const text=$('input').value.trim();if(!text)return;
+  if(!selected){toast('Select a model first.');return;}
+  if(!selected.ready){toast(selected.name+' is not on this PC yet. Copy '+selected.expected_file+' into the models folder, then Rescan.');return;}
+  busy=true;$('send').disabled=true;$('input').value='';
+  addMsg('You',text);history.push({role:'user',content:text});
+  const body=addMsg(selected.name,'▍ thinking… (CPU models can be slow — first token may take a while)');
+  let answer='',started=false;
+  try{
+    const resp=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(chatPayload(history))});
+    const reader=resp.body.getReader(),dec=new TextDecoder();let buf='';
+    while(true){const{done,value}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);
+        if(!line.startsWith('data:'))continue;
+        const ev=JSON.parse(line.slice(5).trim());
+        if(ev.token){if(!started){answer='';started=true;}answer+=ev.token;body.innerHTML=md(answer);
+          $('chat').scrollTop=$('chat').scrollHeight;}
+        if(ev.error){body.innerHTML=md('✗ '+ev.error);}
+        if(ev.done&&ev.stats){const s=ev.stats;
+          body.innerHTML=md(answer)+'<div class="small" style="margin-top:10px">'+
+          esc(s.engine)+' · '+(s.tokens_per_sec?s.tokens_per_sec.toFixed(1)+' tok/s · ':'')+
+          s.seconds.toFixed(1)+'s · offline ✓</div>';}
+      }}
+    if(answer)history.push({role:'assistant',content:answer});
+    saveHistory();
+  }catch(e){body.innerHTML=md('✗ '+e.message);}
+  busy=false;$('send').disabled=false;$('input').focus();
+}
+async function saveHistory(){
+  try{const cur=await(await fetch('/api/history')).json();
+    const chats=cur.chats||[];
+    chats.unshift({model:selected?selected.name:'',at:new Date().toISOString(),messages:history});
+    await post('/api/history',{chats:chats.slice(0,50)});}catch(e){}
+}
+$('send').onclick=send;
+$('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+$('search').oninput=()=>loadModels(false);
+$('rescan').onclick=()=>{loadModels();toast('Rescanned. Ready models are green.');};
+$('newChat').onclick=()=>{history=[];$('chat').innerHTML='<div class="empty"><img src="/logo.png" alt=""><p>New chat. Pick a Ready model and ask anything — offline.</p></div>';};
+$('addFolder').onclick=async()=>{const f=$('folderPath').value.trim();if(!f)return;
+  const r=await post('/api/folders',{folder:f});
+  toast(r.error?'✗ '+r.error:'✓ Folder added and scanned.');loadModels();};
+loadModels();
+setInterval(loadStatus,15000);
+</script>
+</body>
+</html>
